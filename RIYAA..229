@@ -1,0 +1,290 @@
+// Personal Expense Tracker in C
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+struct Expense
+{
+    int id;
+    char title[50];
+    char category[30];
+    float amount;
+};
+
+void insertExpense();
+void displayExpenses();
+void deleteExpense();
+void modifyExpense();
+void mergeFiles();
+void separateByCategory();
+
+int main()
+{
+    int choice;
+
+    while (1)
+    {
+        printf("\n===== PERSONAL EXPENSE TRACKER =====\n");
+        printf("1. Insert Expense\n");
+        printf("2. Display Expenses\n");
+        printf("3. Delete Expense\n");
+        printf("4. Modify Expense\n");
+        printf("5. Merge Expense Files\n");
+        printf("6. Separate Expenses by Category\n");
+        printf("7. Exit\n");
+        printf("Enter your choice: ");
+        scanf("%d", &choice);
+
+        switch (choice)
+        {
+            case 1:
+                insertExpense();
+                break;
+
+            case 2:
+                displayExpenses();
+                break;
+
+            case 3:
+                deleteExpense();
+                break;
+
+            case 4:
+                modifyExpense();
+                break;
+
+            case 5:
+                mergeFiles();
+                break;
+
+            case 6:
+                separateByCategory();
+                break;
+
+            case 7:
+                printf("Exiting Program...\n");
+                exit(0);
+
+            default:
+                printf("Invalid Choice!\n");
+        }
+    }
+
+    return 0;
+}
+
+// INSERT EXPENSE
+void insertExpense()
+{
+    FILE *fp;
+    struct Expense e;
+
+    fp = fopen("expenses.txt", "a");
+
+    printf("Enter Expense ID: ");
+    scanf("%d", &e.id);
+
+    printf("Enter Title: ");
+    scanf("%s", e.title);
+
+    printf("Enter Category: ");
+    scanf("%s", e.category);
+
+    printf("Enter Amount: ");
+    scanf("%f", &e.amount);
+
+    fprintf(fp, "%d %s %s %.2f\n",
+            e.id, e.title, e.category, e.amount);
+
+    fclose(fp);
+
+    printf("Expense Added Successfully!\n");
+}
+
+// DISPLAY EXPENSES
+void displayExpenses()
+{
+    FILE *fp;
+    struct Expense e;
+
+    fp = fopen("expenses.txt", "r");
+
+    if (fp == NULL)
+    {
+        printf("No Records Found!\n");
+        return;
+    }
+
+    printf("\nID\tTITLE\tCATEGORY\tAMOUNT\n");
+
+    while (fscanf(fp, "%d %s %s %f",
+                  &e.id, e.title,
+                  e.category, &e.amount) != EOF)
+    {
+        printf("%d\t%s\t%s\t\t%.2f\n",
+               e.id, e.title,
+               e.category, e.amount);
+    }
+
+    fclose(fp);
+}
+
+// DELETE EXPENSE
+void deleteExpense()
+{
+    FILE *fp, *temp;
+    struct Expense e;
+    int id, found = 0;
+
+    fp = fopen("expenses.txt", "r");
+    temp = fopen("temp.txt", "w");
+
+    printf("Enter Expense ID to Delete: ");
+    scanf("%d", &id);
+
+    while (fscanf(fp, "%d %s %s %f",
+                  &e.id, e.title,
+                  e.category, &e.amount) != EOF)
+    {
+        if (e.id != id)
+        {
+            fprintf(temp, "%d %s %s %.2f\n",
+                    e.id, e.title,
+                    e.category, e.amount);
+        }
+        else
+        {
+            found = 1;
+        }
+    }
+
+    fclose(fp);
+    fclose(temp);
+
+    remove("expenses.txt");
+    rename("temp.txt", "expenses.txt");
+
+    if (found)
+        printf("Expense Deleted Successfully!\n");
+    else
+        printf("Expense ID Not Found!\n");
+}
+
+// MODIFY EXPENSE
+void modifyExpense()
+{
+    FILE *fp, *temp;
+    struct Expense e;
+    int id, found = 0;
+
+    fp = fopen("expenses.txt", "r");
+    temp = fopen("temp.txt", "w");
+
+    printf("Enter Expense ID to Modify: ");
+    scanf("%d", &id);
+
+    while (fscanf(fp, "%d %s %s %f",
+                  &e.id, e.title,
+                  e.category, &e.amount) != EOF)
+    {
+        if (e.id == id)
+        {
+            found = 1;
+
+            printf("Enter New Title: ");
+            scanf("%s", e.title);
+
+            printf("Enter New Category: ");
+            scanf("%s", e.category);
+
+            printf("Enter New Amount: ");
+            scanf("%f", &e.amount);
+        }
+
+        fprintf(temp, "%d %s %s %.2f\n",
+                e.id, e.title,
+                e.category, e.amount);
+    }
+
+    fclose(fp);
+    fclose(temp);
+
+    remove("expenses.txt");
+    rename("temp.txt", "expenses.txt");
+
+    if (found)
+        printf("Expense Modified Successfully!\n");
+    else
+        printf("Expense ID Not Found!\n");
+}
+
+// MERGE FILES
+void mergeFiles()
+{
+    FILE *fp1, *fp2, *merge;
+    char ch;
+
+    fp1 = fopen("expenses.txt", "r");
+    fp2 = fopen("extra.txt", "r");
+    merge = fopen("merged.txt", "w");
+
+    if (fp1 == NULL || fp2 == NULL)
+    {
+        printf("File Missing!\n");
+        return;
+    }
+
+    while ((ch = fgetc(fp1)) != EOF)
+        fputc(ch, merge);
+
+    while ((ch = fgetc(fp2)) != EOF)
+        fputc(ch, merge);
+
+    fclose(fp1);
+    fclose(fp2);
+    fclose(merge);
+
+    printf("Files Merged Successfully into merged.txt\n");
+}
+
+// SEPARATE BY CATEGORY
+void separateByCategory()
+{
+    FILE *fp, *food, *travel;
+    struct Expense e;
+
+    fp = fopen("expenses.txt", "r");
+
+    if (fp == NULL)
+    {
+        printf("No Expense File Found!\n");
+        return;
+    }
+
+    food = fopen("food.txt", "w");
+    travel = fopen("travel.txt", "w");
+
+    while (fscanf(fp, "%d %s %s %f",
+                  &e.id, e.title,
+                  e.category, &e.amount) != EOF)
+    {
+        if (strcmp(e.category, "Food") == 0)
+        {
+            fprintf(food, "%d %s %s %.2f\n",
+                    e.id, e.title,
+                    e.category, e.amount);
+        }
+        else if (strcmp(e.category, "Travel") == 0)
+        {
+            fprintf(travel, "%d %s %s %.2f\n",
+                    e.id, e.title,
+                    e.category, e.amount);
+        }
+    }
+
+    fclose(fp);
+    fclose(food);
+    fclose(travel);
+
+    printf("Expenses Separated Successfully!\n");
+}
